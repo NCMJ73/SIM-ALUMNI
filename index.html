@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">Paguyuban Eighter Management System</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Font Awesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-800/90 backdrop-blur border-b border-slate-700/80 sticky top-0 z-30 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <!-- Logo & Brand Name -->
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="navigateTo('dashboard')">
+                <div id="app-logo-container" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-sky-500/20">
+                    <i class="fa-solid fa-users text-lg"></i>
+                </div>
+                <div>
+                    <h1 id="app-name-display" class="font-extrabold text-lg tracking-tight text-white leading-tight">Paguyuban Eighter</h1>
+                    <p class="text-xs text-slate-400 font-medium">Management System</p>
+                </div>
+            </div>
+
+            <!-- Header Action Controls -->
+            <div class="flex items-center space-x-2 md:space-x-4">
+                <!-- Theme Toggle Button -->
+                <button onclick="toggleDarkMode()" class="p-2 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 hover:text-white transition" title="Ganti Mode Terang/Gelap">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                </button>
+
+                <!-- Public Access Button -->
+                <button onclick="navigateTo('public-verify')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-700/60 hover:bg-slate-700 text-sky-400 border border-sky-500/30 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span class="hidden sm:inline">Cek Anggota</span>
+                </button>
+
+                <!-- Auth Badge / Login Status -->
+                <div id="auth-status-container">
+                    <!-- Populated dynamically by JS -->
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg bg-slate-700 text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 max-w-7xl w-full mx-auto flex flex-col md:flex-row">
+        
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="hidden md:block w-full md:w-64 bg-slate-800/50 border-r border-slate-700/60 p-4 shrink-0">
+            <div class="space-y-6 sticky top-20">
+                
+                <!-- Current User Quick Profile -->
+                <div id="user-mini-profile" class="p-3 bg-slate-800 rounded-xl border border-slate-700/80 flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center overflow-hidden shrink-0 border border-slate-600">
+                        <i class="fa-solid fa-user text-slate-400"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <p class="text-sm font-semibold text-white truncate" id="sidebar-user-name">Tamu</p>
+                        <p class="text-xs text-sky-400 font-medium" id="sidebar-user-role">Public User</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="space-y-1" id="nav-links">
+                    <!-- Dynamic rendering based on login state -->
+                </nav>
+
+                <!-- Operational Notice -->
+                <div class="p-3 bg-sky-950/40 border border-sky-800/40 rounded-xl text-xs text-sky-300">
+                    <p class="font-semibold mb-1"><i class="fa-solid fa-circle-info mr-1"></i> Mode Akses</p>
+                    <p id="nav-access-desc" class="text-slate-400">Anda dapat menjelajahi beranda publik dan modul kegiatan.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-4 md:p-6 overflow-x-hidden min-h-[calc(100vh-80px)]">
+            <div id="content-viewport">
+                <!-- Views loaded dynamically here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL CONTAINER: AUTH / LOGIN -->
+    <div id="login-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+            <button onclick="closeModal('login-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div class="text-center mb-6">
+                <div class="w-12 h-12 bg-sky-600/20 text-sky-400 rounded-2xl flex items-center justify-center mx-auto mb-3 text-xl border border-sky-500/30">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Masuk System</h3>
+                <p class="text-xs text-slate-400 mt-1">Pilih tipe akun dan masukkan kredensial anda</p>
+            </div>
+
+            <!-- Role Switch Tabs -->
+            <div class="flex bg-slate-900/80 p-1 rounded-xl mb-5 text-sm font-medium border border-slate-700">
+                <button id="tab-login-admin" onclick="switchLoginTab('admin')" class="flex-1 py-2 rounded-lg text-center transition bg-sky-600 text-white font-semibold">Admin</button>
+                <button id="tab-login-member" onclick="switchLoginTab('member')" class="flex-1 py-2 rounded-lg text-center transition text-slate-400 hover:text-white">Member</button>
+            </div>
+
+            <form id="form-login" onsubmit="handleLoginSubmit(event)">
+                <input type="hidden" id="login-role" value="admin">
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Username / ID Login</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-user"></i></span>
+                            <input type="text" id="login-username" required class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-sky-500" placeholder="Username">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-lock"></i></span>
+                            <input type="password" id="login-password" required class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2.5 pl-10 pr-10 text-sm text-white focus:outline-none focus:border-sky-500" placeholder="••••••••">
+                            <button type="button" onclick="togglePasswordVisibility('login-password', 'eye-login')" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-white">
+                                <i id="eye-login" class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Default Helper Banner -->
+                    <div id="default-credentials-hint" class="p-3 bg-slate-900/90 border border-slate-700/80 rounded-xl text-xs space-y-1">
+                        <p class="font-semibold text-sky-400"><i class="fa-solid fa-key mr-1"></i> Akun Pengujian Default:</p>
+                        <p class="text-slate-300" id="hint-text">Admin: <code class="bg-slate-800 px-1 py-0.5 rounded text-sky-300">admin</code> / <code class="bg-slate-800 px-1 py-0.5 rounded text-sky-300">admin123</code></p>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl shadow-lg shadow-sky-600/30 transition flex items-center justify-center gap-2">
+                        <span>Masuk Sekarang</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CONTAINER: FIRST TIME MEMBER LINK & PASSWORD CHANGE -->
+    <div id="first-login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-amber-500/40 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative">
+            <div class="text-center mb-5">
+                <div class="w-12 h-12 bg-amber-500/20 text-amber-400 rounded-2xl flex items-center justify-center mx-auto mb-2 text-xl border border-amber-500/30">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Aktivasi Akun Member Pertama Kali</h3>
+                <p class="text-xs text-slate-300 mt-1">Anda masih menggunakan akun default bersama. Silahkan pilih profil anggota anda dan buat password pribadi baru.</p>
+            </div>
+
+            <form id="form-first-login" onsubmit="handleFirstLoginActivation(event)">
+                <div class="space-y-4">
+                    <!-- Profile Selection -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Pilih Profil Anggota Anda <span class="text-rose-400">*</span></label>
+                        <select id="select-member-profile" required class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2.5 px-3 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <!-- Populated with unclaimed members -->
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Password Default Saat Ini</label>
+                        <div class="relative">
+                            <input type="password" id="first-old-pass" required class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-sm text-white" placeholder="Pass default saat ini">
+                            <button type="button" onclick="togglePasswordVisibility('first-old-pass', 'eye-f1')" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400">
+                                <i id="eye-f1" class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Password Baru Pribadi <span class="text-rose-400">*</span></label>
+                        <div class="relative">
+                            <input type="password" id="first-new-pass" required minlength="6" class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-sm text-white focus:border-amber-500" placeholder="Minimal 6 karakter">
+                            <button type="button" onclick="togglePasswordVisibility('first-new-pass', 'eye-f2')" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400">
+                                <i id="eye-f2" class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Konfirmasi Password Baru <span class="text-rose-400">*</span></label>
+                        <div class="relative">
+                            <input type="password" id="first-confirm-pass" required minlength="6" class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-sm text-white focus:border-amber-500" placeholder="Ulangi password baru">
+                            <button type="button" onclick="togglePasswordVisibility('first-confirm-pass', 'eye-f3')" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400">
+                                <i id="eye-f3" class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl shadow-lg shadow-amber-600/30 transition">
+                        Aktivasi & Simpan Password Pribadi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX / MEDIA PREVIEW MODAL -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/95 hidden flex flex-col items-center justify-center p-4">
+        <button onclick="closeModal('lightbox-modal')" class="absolute top-4 right-4 text-slate-300 hover:text-white text-2xl z-10 p-2">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="relative max-w-4xl w-full flex flex-col items-center justify-center flex-1">
+            <img id="lightbox-img" src="" alt="Zoom Photo" class="max-h-[80vh] max-w-full object-contain rounded-xl shadow-2xl transition-transform duration-300">
+            <p id="lightbox-caption" class="text-slate-300 text-sm mt-3 text-center bg-slate-900/80 px-4 py-2 rounded-full border border-slate-700/60"></p>
+        </div>
+        <div class="flex items-center space-x-6 mt-4">
+            <button onclick="navigateLightbox(-1)" class="p-3 bg-slate-800 hover:bg-slate-700 text-white rounded-full"><i class="fa-solid fa-arrow-left"></i></button>
+            <span id="lightbox-counter" class="text-xs text-slate-400">1 / 1</span>
+            <button onclick="navigateLightbox(1)" class="p-3 bg-slate-800 hover:bg-slate-700 text-white rounded-full"><i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <!-- DYNAMIC FORM MODALS & CAMERA CAPTURE -->
+    <div id="generic-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div id="generic-modal-content" class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-3xl p-6 shadow-2xl my-8 relative">
+            <!-- Content injected dynamically -->
+        </div>
+    </div>
+
+    <!-- CAMERA CAPTURE MODAL -->
+    <div id="camera-modal" class="fixed inset-0 z-50 bg-black/90 hidden flex flex-col items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-md p-4 relative flex flex-col items-center">
+            <button onclick="closeCameraModal()" class="absolute top-3 right-3 text-slate-400 hover:text-white text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h4 class="font-bold text-white mb-3 text-sm">Ambil Foto Perangkat</h4>
+            <video id="camera-video" autoplay playsinline class="w-full h-64 bg-black rounded-xl object-cover mb-4 border border-slate-700"></video>
+            <canvas id="camera-canvas" class="hidden"></canvas>
+            <div class="flex gap-3">
+                <button onclick="capturePhoto()" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm rounded-xl flex items-center gap-2">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>Jepret Foto</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <script>
+        const STORAGE_KEY = 'paguyuban_eighter_system_v1';
+        
+        // Initial Default Settings
+        const DEFAULT_SETTINGS = {
+            appName: 'Paguyuban Eighter',
+            logoIcon: 'fa-users',
+            description: 'Sistem Informasi & Manajemen Organisasi Paguyuban Eighter',
+            pageTitle: 'Paguyuban Eighter Management System',
+            bankName: 'Bank Mandiri',
+            bankAccount: '123-00-9876543-2',
+            bankOwner: 'Paguyuban Eighter Pusat',
+            qrisImg: 'https://placehold.co/300x300/1e293b/38bdf8?text=QRIS+PAGUYUBAN',
+            defaultMemberUsername: 'member',
+            defaultMemberPass: 'BC8member123'
+        };
+
+        // Seeded Initial Anggota (Members)
+        const SEEDED_MEMBERS = [
+            {
+                id: 'm1',
+                nomor_anggota: 'BC8-2026-00001',
+                nama: 'H. Bambang Soetrisno',
+                foto: 'https://placehold.co/150x150/0284c7/ffffff?text=BS',
+                kantor: 'PT Reka Buana Utama',
+                homebase: 'Jakarta Selatan',
+                no_hp: '081298765432',
+                email: 'bambang.s@eighter.org',
+                alamat: 'Jl. Wijaya No. 88, Kebayoran Baru, Jakarta Selatan',
+                tahun_gabung: 2026,
+                status: 'Aktif',
+                pasangan: {
+                    nama: 'Hj. Endang Rahayu',
+                    foto: 'https://placehold.co/150x150/0284c7/ffffff?text=ER',
+                    tanggal_lahir: '1978-04-12',
+                    no_hp: '081298765433',
+                    keterangan: 'Istri'
+                },
+                anak: [
+                    { nama: 'Dicky Soetrisno', foto: 'https://placehold.co/100x100/0284c7/ffffff?text=DS', jenis_kelamin: 'Laki-laki', tanggal_lahir: '2002-08-15', pendidikan: 'S1 Teknik', pekerjaan: 'Engineer', keterangan: 'Anak ke-1' },
+                    { nama: 'Anisa Soetrisno', foto: 'https://placehold.co/100x100/0284c7/ffffff?text=AS', jenis_kelamin: 'Perempuan', tanggal_lahir: '2006-11-20', pendidikan: 'SMA', pekerjaan: 'Pelajar', keterangan: 'Anak ke-2' }
+                ]
+            },
+            {
+                id: 'm2',
+                nomor_anggota: 'BC8-2026-00002',
+                nama: 'Drs. Hendra Gunawan',
+                foto: 'https://placehold.co/150x150/0369a1/ffffff?text=HG',
+                kantor: 'Dinas Pendidikan',
+                homebase: 'Bandung',
+                no_hp: '081311223344',
+                email: 'hendra.g@eighter.org',
+                alamat: 'Jl. Riau No. 12, Bandung',
+                tahun_gabung: 2026,
+                status: 'Aktif',
+                pasangan: {
+                    nama: 'Rina Herlina, S.Pd',
+                    foto: 'https://placehold.co/150x150/0369a1/ffffff?text=RH',
+                    tanggal_lahir: '1982-09-05',
+                    no_hp: '081311223345',
+                    keterangan: 'Istri'
+                },
+                anak: [
+                    { nama: 'Rizky Gunawan', foto: 'https://placehold.co/100x100/0369a1/ffffff?text=RG', jenis_kelamin: 'Laki-laki', tanggal_lahir: '2010-02-14', pendidikan: 'SMP', pekerjaan: 'Siswa', keterangan: 'Anak ke-1' }
+                ]
+            },
+            {
+                id: 'm3',
+                nomor_anggota: 'BC8-2026-00003',
+                nama: 'Siti Rahmawati, S.E.',
+                foto: 'https://placehold.co/150x150/0f766e/ffffff?text=SR',
+                kantor: 'Bank Mandiri',
+                homebase: 'Surabaya',
+                no_hp: '085677889900',
+                email: 'siti.rahma@eighter.org',
+                alamat: 'Jl. Pemuda No. 45, Surabaya',
+                tahun_gabung: 2026,
+                status: 'Aktif',
+                pasangan: {
+                    nama: 'Agus Wijaya',
+                    foto: 'https://placehold.co/150x150/0f766e/ffffff?text=AW',
+                    tanggal_lahir: '1980-01-25',
+                    no_hp: '085677889901',
+                    keterangan: 'Suami'
+                },
+                anak: []
+            }
+        ];
+
+        // Seeded Initial Users
+        const SEEDED_USERS = [
+            { id: 'u1', username: 'admin', password_hash: 'admin123', role: 'admin', member_id: null, is_first_login: false, status: 'Active' },
+            { id: 'u2', username: 'member', password_hash: 'BC8member123', role: 'member', member_id: null, is_first_login: true, status: 'Active' }
+        ];
+
+        // Seeded Initial Activities
+        const SEEDED_ACTIVITIES = [
+            {
+                id: 'act1',
+                nama_kegiatan: 'Grand Gathering & Silaturahmi Tahunan 2026',
+                tanggal: '2026-01-20',
+                tempat: 'Hotel Grand Mercure, Jakarta',
+                deskripsi: 'Acara temu kangen dan rapat pleno penetapan program kerja Paguyuban Eighter tahun anggaran 2026.',
+                created_by: 'Admin Utama',
+                created_at: '2026-01-21',
+                fotos: [
+                    { id: 'f1', url: 'https://placehold.co/800x500/0f172a/38bdf8?text=Foto+Sambutan+Ketua', title: 'Pembukaan & Sambutan' },
+                    { id: 'f2', url: 'https://placehold.co/800x500/0f172a/818cf8?text=Foto+Makan+Bersama', title: 'Ramah Tamah & Makan Malam' },
+                    { id: 'f3', url: 'https://placehold.co/800x500/0f172a/34d399?text=Foto+Bersama+Anggota', title: 'Foto Bersama Pengurus & Anggota' }
+                ]
+            },
+            {
+                id: 'act2',
+                nama_kegiatan: 'Bakti Sosial & Santunan Anak Yatim',
+                tanggal: '2026-02-10',
+                tempat: 'Panti Asuhan Kasih Ibu, Depok',
+                deskripsi: 'Penyaluran bantuan dana dan sembako hasil iuran serta donasi para anggota Paguyuban Eighter.',
+                created_by: 'Admin Utama',
+                created_at: '2026-02-11',
+                fotos: [
+                    { id: 'f4', url: 'https://placehold.co/800x500/0f172a/f43f5e?text=Penyerahan+Santunan', title: 'Penyerahan Simbolis' },
+                    { id: 'f5', url: 'https://placehold.co/800x500/0f172a/fbbf24?text=Doa+Bersama', title: 'Doa Bersama' }
+                ]
+            }
+        ];
+
+        // Seeded Comments
+        const SEEDED_COMMENTS = [
+            { id: 'c1', kegiatan_id: 'act1', user_name: 'H. Bambang Soetrisno', user_photo: 'https://placehold.co/150x150/0284c7/ffffff?text=BS', komentar: 'Alhamdulillah acara berjalan lancar dan penuh kehangatan!', tanggal: '2026-01-21 14:30' },
+            { id: 'c2', kegiatan_id: 'act1', user_name: 'Siti Rahmawati, S.E.', user_photo: 'https://placehold.co/150x150/0f766e/ffffff?text=SR', komentar: 'Terima kasih panitia yang luar biasa!', tanggal: '2026-01-21 16:15' }
+        ];
+
+        // Seeded Dues (Iuran)
+        const SEEDED_DUES = [
+            { id: 'd1', member_id: 'm1', bulan: 'Januari', tahun: 2026, jumlah: 150000, tanggal_bayar: '2026-01-05', status: 'Lunas', keterangan: 'Transfer Mandiri' },
+            { id: 'd2', member_id: 'm1', bulan: 'Februari', tahun: 2026, jumlah: 150000, tanggal_bayar: '2026-02-02', status: 'Lunas', keterangan: 'QRIS Scan' },
+            { id: 'd3', member_id: 'm2', bulan: 'Januari', tahun: 2026, jumlah: 150000, tanggal_bayar: '2026-01-10', status: 'Lunas', keterangan: 'Transfer Mandiri' },
+            { id: 'd4', member_id: 'm3', bulan: 'Januari', tahun: 2026, jumlah: 150000, tanggal_bayar: '2026-01-12', status: 'Lunas', keterangan: 'QRIS Scan' }
+        ];
+
+        // Seeded Financial Records
+        const SEEDED_FINANCE = [
+            { id: 'f1', tanggal: '2026-01-05', jenis: 'Pemasukan', kategori: 'Iuran Anggota', jumlah: 450000, keterangan: 'Iuran Januari 3 Anggota' },
+            { id: 'f2', tanggal: '2026-01-20', jenis: 'Pengeluaran', kategori: 'Kegiatan', jumlah: 250000, keterangan: 'Konsumsi Gathering 2026' },
+            { id: 'f3', tanggal: '2026-02-02', jenis: 'Pemasukan', kategori: 'Iuran Anggota', jumlah: 150000, keterangan: 'Iuran Februari Bambang' },
+            { id: 'f4', tanggal: '2026-02-10', jenis: 'Pengeluaran', kategori: 'Bakti Sosial', jumlah: 200000, keterangan: 'Santunan Yatim' }
+        ];
+
+        // App Database Object
+        let db = {
+            settings: { ...DEFAULT_SETTINGS },
+            members: [...SEEDED_MEMBERS],
+            users: [...SEEDED_USERS],
+            activities: [...SEEDED_ACTIVITIES],
+            comments: [...SEEDED_COMMENTS],
+            dues: [...SEEDED_DUES],
+            finances: [...SEEDED_FINANCE]
+        };
+
+        // App State
+        let currentUser = null; // { username, role, member_id, ... }
+        let currentView = 'dashboard';
+        let paginationState = {
+            membersPage: 1,
+            duesPage: 1,
+            activitiesPage: 1,
+            pageSize: 50
+        };
+        let activeChartInstance = null;
+        let currentLightboxIndex = 0;
+        let currentLightboxImages = [];
+        let activeCameraTargetInputId = null;
+        let mediaStream = null;
+
+        function loadDatabase() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                if (data) {
+                    const parsed = JSON.parse(data);
+                    db = { ...db, ...parsed };
+                }
+            } catch (e) {
+                console.warn('Gagal membaca database lokal, menggunakan data awal:', e);
+            }
+        }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            } catch (e) {
+                console.error('Gagal menyimpan database:', e);
+                showToast('Ukuran penyimpanan melebihi batas atau error lokal!', 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDatabase();
+            applySystemSettings();
+            
+            // Check session
+            const savedSession = sessionStorage.getItem('active_user_session');
+            if (savedSession) {
+                currentUser = JSON.parse(savedSession);
+            }
+
+            renderAuthHeader();
+            renderSidebarNav();
+            navigateTo('dashboard');
+        });
+
+        function applySystemSettings() {
+            document.title = db.settings.pageTitle || 'Paguyuban Eighter Management System';
+            document.getElementById('app-name-display').innerText = db.settings.appName;
+            document.getElementById('page-title').innerText = db.settings.pageTitle;
+            
+            const logoContainer = document.getElementById('app-logo-container');
+            if (db.settings.logoImg) {
+                logoContainer.innerHTML = `<img src="${db.settings.logoImg}" class="w-full h-full object-cover rounded-xl">`;
+            } else {
+                logoContainer.innerHTML = `<i class="fa-solid ${db.settings.logoIcon || 'fa-users'} text-lg"></i>`;
+            }
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                themeIcon.className = 'fa-solid fa-sun text-amber-400';
+            } else {
+                html.classList.add('dark');
+                themeIcon.className = 'fa-solid fa-moon';
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bg = 'bg-slate-800 border-sky-500 text-sky-300';
+            let icon = 'fa-circle-info';
+            if (type === 'success') { bg = 'bg-slate-800 border-emerald-500 text-emerald-400'; icon = 'fa-circle-check'; }
+            if (type === 'error') { bg = 'bg-slate-800 border-rose-500 text-rose-400'; icon = 'fa-circle-xmark'; }
+
+            toast.className = `p-3.5 rounded-xl border shadow-xl flex items-center space-x-3 text-sm font-medium transition-all duration-300 transform translate-y-2 pointer-events-auto ${bg}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-lg"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function renderAuthHeader() {
+            const container = document.getElementById('auth-status-container');
+            const miniName = document.getElementById('sidebar-user-name');
+            const miniRole = document.getElementById('sidebar-user-role');
+            const navDesc = document.getElementById('nav-access-desc');
+
+            if (currentUser) {
+                let memberInfo = null;
+                if (currentUser.role === 'member' && currentUser.member_id) {
+                    memberInfo = db.members.find(m => m.id === currentUser.member_id);
+                }
+
+                const displayName = memberInfo ? memberInfo.nama : (currentUser.role === 'admin' ? 'Administrator' : currentUser.username);
+                const roleBadge = currentUser.role === 'admin' ? 'Admin Organisasi' : 'Member Terverifikasi';
+
+                miniName.innerText = displayName;
+                miniRole.innerText = roleBadge;
+                navDesc.innerText = `Anda login sebagai ${roleBadge}. Semua fitur sesuai hak akses aktif.`;
+
+                container.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <span class="hidden sm:inline text-xs bg-sky-950 text-sky-400 border border-sky-800/60 font-semibold px-2.5 py-1 rounded-full">${currentUser.role.toUpperCase()}</span>
+                        <button onclick="handleLogout()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span class="hidden sm:inline">Keluar</span>
+                        </button>
+                    </div>
+                `;
+            } else {
+                miniName.innerText = 'Tamu (Public)';
+                miniRole.innerText = 'Belum Login';
+                navDesc.innerText = 'Silahkan masuk untuk mengakses modul anggota, iuran, dan pengaturan.';
+
+                container.innerHTML = `
+                    <button onclick="openLoginModal()" class="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-600/30 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Masuk System</span>
+                    </button>
+                `;
+            }
+        }
+
+        function renderSidebarNav() {
+            const nav = document.getElementById('nav-links');
+            let html = '';
+
+            const links = [
+                { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie', public: true },
+                { id: 'public-verify', label: 'Cek Keanggotaan', icon: 'fa-user-check', public: true },
+                { id: 'members', label: 'Data Anggota', icon: 'fa-address-card', auth: true },
+                { id: 'dues', label: 'Pembayaran Iuran', icon: 'fa-hand-holding-dollar', auth: true },
+                { id: 'finances', label: 'Keuangan Organisasi', icon: 'fa-wallet', auth: true },
+                { id: 'activities', label: 'Kegiatan & Galeri', icon: 'fa-calendar-days', public: true },
+                { id: 'bank-qris', label: 'Bank & QRIS', icon: 'fa-qrcode', public: true },
+            ];
+
+            if (currentUser && currentUser.role === 'admin') {
+                links.push({ id: 'settings', label: 'Pengaturan System', icon: 'fa-sliders', adminOnly: true });
+            }
+
+            links.forEach(link => {
+                const isActive = currentView === link.id;
+                const activeClass = isActive 
+                    ? 'bg-sky-600 text-white font-semibold shadow-md shadow-sky-600/20' 
+                    : 'text-slate-300 hover:bg-slate-700/60 hover:text-white';
+
+                html += `
+                    <button onclick="navigateTo('${link.id}')" class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs transition duration-150 ${activeClass}">
+                        <i class="fa-solid ${link.icon} text-sm w-5 text-center"></i>
+                        <span>${link.label}</span>
+                    </button>
+                `;
+            });
+
+            nav.innerHTML = html;
+        }
+
+        function navigateTo(viewId) {
+            currentView = viewId;
+            renderSidebarNav();
+            
+            const viewport = document.getElementById('content-viewport');
+            
+            switch (viewId) {
+                case 'dashboard':
+                    renderDashboardView(viewport);
+                    break;
+                case 'public-verify':
+                    renderPublicVerifyView(viewport);
+                    break;
+                case 'members':
+                    renderMembersView(viewport);
+                    break;
+                case 'dues':
+                    renderDuesView(viewport);
+                    break;
+                case 'finances':
+                    renderFinancesView(viewport);
+                    break;
+                case 'activities':
+                    renderActivitiesView(viewport);
+                    break;
+                case 'bank-qris':
+                    renderBankQrisView(viewport);
+                    break;
+                case 'settings':
+                    renderSettingsView(viewport);
+                    break;
+                default:
+                    renderDashboardView(viewport);
+            }
+        }
+
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('hidden');
+        }
+
+        function openLoginModal() {
+            document.getElementById('login-modal').classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function switchLoginTab(role) {
+            const tabAdmin = document.getElementById('tab-login-admin');
+            const tabMember = document.getElementById('tab-login-member');
+            const roleInput = document.getElementById('login-role');
+            const usernameInput = document.getElementById('login-username');
+            const passwordInput = document.getElementById('login-password');
+            const hintText = document.getElementById('hint-text');
+
+            roleInput.value = role;
+
+            if (role === 'admin') {
+                tabAdmin.className = 'flex-1 py-2 rounded-lg text-center transition bg-sky-600 text-white font-semibold';
+                tabMember.className = 'flex-1 py-2 rounded-lg text-center transition text-slate-400 hover:text-white';
+                usernameInput.value = 'admin';
+                passwordInput.value = 'admin123';
+                hintText.innerHTML = `Admin Default: <code class="bg-slate-800 px-1 py-0.5 rounded text-sky-300">admin</code> / <code class="bg-slate-800 px-1 py-0.5 rounded text-sky-300">admin123</code>`;
+            } else {
+                tabMember.className = 'flex-1 py-2 rounded-lg text-center transition bg-sky-600 text-white font-semibold';
+                tabAdmin.className = 'flex-1 py-2 rounded-lg text-center transition text-slate-400 hover:text-white';
+                usernameInput.value = db.settings.defaultMemberUsername || 'member';
+                passwordInput.value = db.settings.defaultMemberPass || 'BC8member123';
+                hintText.innerHTML = `Member Default: <code class="bg-slate-800 px-1 py-0.5 rounded text-sky-300">${db.settings.defaultMemberUsername || 'member'}</code> / <code class="bg-slate-800 px-1 py-0.5 rounded text-sky-300">${db.settings.defaultMemberPass || 'BC8member123'}</code>`;
+            }
+        }
+
+        function togglePasswordVisibility(inputId, eyeId) {
+            const input = document.getElementById(inputId);
+            const eye = document.getElementById(eyeId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                eye.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                eye.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function handleLoginSubmit(event) {
+            event.preventDefault();
+            const role = document.getElementById('login-role').value;
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+
+            const user = db.users.find(u => u.username === username && u.role === role);
+
+            if (!user) {
+                showToast('Username atau akun tidak ditemukan!', 'error');
+                return;
+            }
+
+            if (user.password_hash !== password) {
+                showToast('Password yang anda masukkan salah!', 'error');
+                return;
+            }
+
+            if (user.status !== 'Active') {
+                showToast('Akun anda sedang dinonaktifkan oleh Admin.', 'error');
+                return;
+            }
+
+            // Successful Login
+            closeModal('login-modal');
+
+            // If First Login for Member
+            if (user.role === 'member' && user.is_first_login) {
+                currentUser = user;
+                openFirstLoginModal();
+                return;
+            }
+
+            currentUser = user;
+            sessionStorage.setItem('active_user_session', JSON.stringify(currentUser));
+            renderAuthHeader();
+            renderSidebarNav();
+            navigateTo('dashboard');
+            showToast(`Selamat datang kembali, ${user.username}!`, 'success');
+        }
+
+        function openFirstLoginModal() {
+            const select = document.getElementById('select-member-profile');
+            select.innerHTML = '<option value="">-- Pilih Nama Anggota Anda --</option>';
+            
+            // Unclaimed members or current member
+            db.members.forEach(m => {
+                const isClaimedByOther = db.users.some(u => u.member_id === m.id && u.id !== currentUser.id);
+                if (!isClaimedByOther) {
+                    select.innerHTML += `<option value="${m.id}">${m.nomor_anggota} - ${m.nama}</option>`;
+                }
+            });
+
+            document.getElementById('first-login-modal').classList.remove('hidden');
+        }
+
+        function handleFirstLoginActivation(event) {
+            event.preventDefault();
+            const memberId = document.getElementById('select-member-profile').value;
+            const oldPass = document.getElementById('first-old-pass').value;
+            const newPass = document.getElementById('first-new-pass').value;
+            const confirmPass = document.getElementById('first-confirm-pass').value;
+
+            if (!memberId) {
+                showToast('Silahkan pilih profil anggota anda!', 'error');
+                return;
+            }
+
+            if (oldPass !== currentUser.password_hash) {
+                showToast('Password default saat ini salah!', 'error');
+                return;
+            }
+
+            if (newPass.length < 6) {
+                showToast('Password baru minimal 6 karakter!', 'error');
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                showToast('Konfirmasi password baru tidak cocok!', 'error');
+                return;
+            }
+
+            // Find user in db and update
+            const userIdx = db.users.findIndex(u => u.id === currentUser.id);
+            if (userIdx !== -1) {
+                db.users[userIdx].member_id = memberId;
+                db.users[userIdx].password_hash = newPass;
+                db.users[userIdx].is_first_login = false;
+                db.users[userIdx].updated_at = new Date().toISOString();
+                
+                currentUser = { ...db.users[userIdx] };
+                saveDatabase();
+            }
+
+            sessionStorage.setItem('active_user_session', JSON.stringify(currentUser));
+            closeModal('first-login-modal');
+            renderAuthHeader();
+            renderSidebarNav();
+            navigateTo('dashboard');
+            showToast('Aktivasi berhasil! Password pribadi anda telah disimpan.', 'success');
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            sessionStorage.removeItem('active_user_session');
+            renderAuthHeader();
+            renderSidebarNav();
+            navigateTo('dashboard');
+            showToast('Anda telah keluar dari sistem.', 'info');
+        }
+
+        function renderDashboardView(container) {
+            const totalMembers = db.members.length;
+            const activeMembers = db.members.filter(m => m.status === 'Aktif').length;
+            
+            const totalIncome = db.finances.filter(f => f.jenis === 'Pemasukan').reduce((a, c) => a + Number(c.jumlah), 0);
+            const totalExpense = db.finances.filter(f => f.jenis === 'Pengeluaran').reduce((a, c) => a + Number(c.jumlah), 0);
+            const balance = totalIncome - totalExpense;
+            const totalActivities = db.activities.length;
+
+            let myMemberData = null;
+            if (currentUser && currentUser.role === 'member' && currentUser.member_id) {
+                myMemberData = db.members.find(m => m.id === currentUser.member_id);
+            }
+
+            let html = `
+                <div class="space-y-6">
+                    <!-- Dashboard Header Banner -->
+                    <div class="bg-gradient-to-r from-sky-900 via-slate-800 to-indigo-950 p-6 rounded-2xl border border-sky-800/40 shadow-xl relative overflow-hidden">
+                        <div class="relative z-10">
+                            <span class="px-3 py-1 bg-sky-500/20 text-sky-300 border border-sky-400/30 rounded-full text-xs font-semibold uppercase tracking-wider">Dashboard Utama</span>
+                            <h2 class="text-2xl font-extrabold text-white mt-2">${db.settings.appName}</h2>
+                            <p class="text-xs text-slate-300 mt-1 max-w-2xl">${db.settings.description}</p>
+                        </div>
+                        <i class="fa-solid fa-users-rectangle absolute -right-6 -bottom-6 text-9xl text-sky-500/10 pointer-events-none"></i>
+                    </div>
+            `;
+
+            // Member Personal Section (If logged in as Member)
+            if (currentUser && currentUser.role === 'member') {
+                if (myMemberData) {
+                    const myDues = db.dues.filter(d => d.member_id === myMemberData.id);
+                    const lastDue = myDues[myDues.length - 1];
+
+                    html += `
+                        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-lg">
+                            <div class="flex items-center space-x-2 text-sky-400 text-sm font-bold mb-4">
+                                <i class="fa-solid fa-address-card"></i>
+                                <span>STATUS KEANGGOTAAN SAYA</span>
+                            </div>
+                            <div class="flex flex-col md:flex-row gap-6 items-center md:items-start">
+                                <img src="${myMemberData.foto}" class="w-24 h-24 rounded-2xl object-cover border-2 border-sky-500 shadow-md">
+                                <div class="flex-1 space-y-2 text-center md:text-left">
+                                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                                        <h3 class="text-xl font-bold text-white">${myMemberData.nama}</h3>
+                                        <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-sky-950 text-sky-400 border border-sky-800">${myMemberData.nomor_anggota}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-300"><i class="fa-solid fa-building mr-1"></i> Kantor: ${myMemberData.kantor || '-'} | Homebase: ${myMemberData.homebase || '-'}</p>
+                                    <p class="text-xs text-slate-400"><i class="fa-solid fa-envelope mr-1"></i> ${myMemberData.email || '-'} | <i class="fa-solid fa-phone mr-1"></i> ${myMemberData.no_hp || '-'}</p>
+                                    <div class="pt-2 flex flex-wrap gap-2 justify-center md:justify-start">
+                                        <span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-400 border border-emerald-800 font-medium">Status: ${myMemberData.status}</span>
+                                        <span class="text-xs px-2.5 py-1 rounded-lg bg-indigo-950 text-indigo-400 border border-indigo-800 font-medium">Bergabung: Tahun ${myMemberData.tahun_gabung}</span>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-900 p-4 rounded-xl border border-slate-700/80 text-center shrink-0 w-full md:w-auto">
+                                    <p class="text-xs text-slate-400 font-semibold mb-1">Status Iuran Terakhir</p>
+                                    <p class="text-sm font-bold ${lastDue && lastDue.status === 'Lunas' ? 'text-emerald-400' : 'text-rose-400'}">
+                                        ${lastDue ? `${lastDue.bulan} ${lastDue.tahun} (${lastDue.status})` : 'Belum Ada Records'}
+                                    </p>
+                                    <button onclick="navigateTo('dues')" class="mt-2 w-full py-1.5 px-3 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold">Lihat Riwayat</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="bg-amber-950/40 border border-amber-800/60 p-4 rounded-2xl text-amber-300 text-xs flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                                <span>Akun anda belum terhubung dengan data profil anggota. Hubungi Admin.</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            // Global Statistics Overview Cards
+            html += `
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                    <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl">
+                        <div class="text-slate-400 text-xs font-semibold mb-1">Total Anggota</div>
+                        <div class="text-2xl font-extrabold text-white">${totalMembers}</div>
+                        <div class="text-[10px] text-sky-400 mt-1"><i class="fa-solid fa-users mr-1"></i> Terdaftar</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl">
+                        <div class="text-slate-400 text-xs font-semibold mb-1">Anggota Aktif</div>
+                        <div class="text-2xl font-extrabold text-emerald-400">${activeMembers}</div>
+                        <div class="text-[10px] text-emerald-400 mt-1"><i class="fa-solid fa-user-check mr-1"></i> Status Aktif</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl">
+                        <div class="text-slate-400 text-xs font-semibold mb-1">Pemasukan</div>
+                        <div class="text-lg font-extrabold text-emerald-400 truncate">Rp ${totalIncome.toLocaleString('id-ID')}</div>
+                        <div class="text-[10px] text-slate-400 mt-1">Total Masuk</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl">
+                        <div class="text-slate-400 text-xs font-semibold mb-1">Pengeluaran</div>
+                        <div class="text-lg font-extrabold text-rose-400 truncate">Rp ${totalExpense.toLocaleString('id-ID')}</div>
+                        <div class="text-[10px] text-slate-400 mt-1">Total Keluar</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl">
+                        <div class="text-slate-400 text-xs font-semibold mb-1">Saldo Kas</div>
+                        <div class="text-lg font-extrabold text-sky-400 truncate">Rp ${balance.toLocaleString('id-ID')}</div>
+                        <div class="text-[10px] text-slate-400 mt-1">Saldo Bersih</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl">
+                        <div class="text-slate-400 text-xs font-semibold mb-1">Kegiatan</div>
+                        <div class="text-2xl font-extrabold text-indigo-400">${totalActivities}</div>
+                        <div class="text-[10px] text-slate-400 mt-1">Dokumentasi</div>
+                    </div>
+                </div>
+
+                <!-- Financial Dynamic Multi-Chart View -->
+                <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-xl">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="font-bold text-white text-base">Grafik Visualisasi Keuangan</h3>
+                            <p class="text-xs text-slate-400">Pilih tipe grafik untuk menganalisis arus kas</p>
+                        </div>
+                        <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-700 text-xs">
+                            <button onclick="switchChartType('bar')" id="chart-btn-bar" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white font-medium">Bar</button>
+                            <button onclick="switchChartType('line')" id="chart-btn-line" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-medium">Line</button>
+                            <button onclick="switchChartType('pie')" id="chart-btn-pie" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-medium">Pie</button>
+                        </div>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="dashboard-finance-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            `;
+
+            container.innerHTML = html;
+            setTimeout(() => initDashboardChart('bar'), 100);
+        }
+
+        function initDashboardChart(type = 'bar') {
+            const ctx = document.getElementById('dashboard-finance-chart');
+            if (!ctx) return;
+
+            if (activeChartInstance) {
+                activeChartInstance.destroy();
+            }
+
+            const totalIncome = db.finances.filter(f => f.jenis === 'Pemasukan').reduce((a, c) => a + Number(c.jumlah), 0);
+            const totalExpense = db.finances.filter(f => f.jenis === 'Pengeluaran').reduce((a, c) => a + Number(c.jumlah), 0);
+            const balance = totalIncome - totalExpense;
+
+            const chartConfig = {
+                type: type,
+                data: {
+                    labels: ['Pemasukan', 'Pengeluaran', 'Saldo Kas'],
+                    datasets: [{
+                        label: 'Rupiah (Rp)',
+                        data: [totalIncome, totalExpense, Math.max(0, balance)],
+                        backgroundColor: [
+                            'rgba(52, 211, 153, 0.6)',
+                            'rgba(244, 63, 94, 0.6)',
+                            'rgba(56, 189, 248, 0.6)'
+                        ],
+                        borderColor: [
+                            '#10b981',
+                            '#f43f5e',
+                            '#0284c7'
+                        ],
+                        borderWidth: 1.5,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: type === 'pie' },
+                    },
+                    scales: type !== 'pie' ? {
+                        y: {
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: 'rgba(51, 65, 85, 0.3)' }
+                        },
+                        x: {
+                            ticks: { color: '#94a3b8' },
+                            grid: { display: false }
+                        }
+                    } : {}
+                }
+            };
+
+            activeChartInstance = new Chart(ctx, chartConfig);
+        }
+
+        function switchChartType(type) {
+            document.querySelectorAll('[id^="chart-btn-"]').forEach(btn => {
+                btn.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-medium';
+            });
+            document.getElementById(`chart-btn-${type}`).className = 'px-3 py-1.5 rounded-lg bg-sky-600 text-white font-medium';
+            initDashboardChart(type);
+        }
+
+        function renderPublicVerifyView(container) {
+            container.innerHTML = `
+                <div class="max-w-4xl mx-auto space-y-6">
+                    <div class="text-center space-y-2">
+                        <div class="w-12 h-12 bg-sky-600/20 text-sky-400 rounded-2xl flex items-center justify-center mx-auto text
